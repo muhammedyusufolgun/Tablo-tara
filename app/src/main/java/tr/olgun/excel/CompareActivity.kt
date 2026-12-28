@@ -162,8 +162,8 @@ class CompareActivity : ComponentActivity() {
         list=ListView(this).apply { adapter=listAdapter; dividerHeight=dp(3); divider=null; cacheColorHint=Color.TRANSPARENT; isVerticalScrollBarEnabled=true }
         root.addView(list,LinearLayout.LayoutParams(-1,0,1f))
         val exports=row()
-        excel=button("Excel Aktar",0xFF166534.toInt()) { startExport(true) }
-        pdf=button("PDF Aktar",0xFFB91C1C.toInt()) { startExport(false) }
+        excel=button("Excel Aktar",TapFeedback.BUTTON_BLUE,ink) { startExport(true) }
+        pdf=button("PDF Aktar",TapFeedback.BUTTON_BLUE,ink) { startExport(false) }
         exports.addEqual(excel,44); exports.addEqual(pdf,44,8)
         root.addFull(exports,top=5)
         root.addFull(text("Muhammed Yusuf OLGUN",11f,0xFF94A3B8.toInt()).apply { gravity=Gravity.CENTER },20,2)

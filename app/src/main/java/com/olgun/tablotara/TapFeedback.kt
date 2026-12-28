@@ -14,10 +14,12 @@ import android.widget.TextView
 import java.io.File
 
 object TapFeedback {
-    val SCAN = 0xFFFACC15.toInt()
-    val COMPARE = 0xFFFB923C.toInt()
+    val BUTTON_BLUE = 0xFFBAE6FD.toInt()
+    val SCAN = BUTTON_BLUE
+    val COMPARE = BUTTON_BLUE
     val RED = 0xFFDC2626.toInt()
-    private val LIGHT_BLUE = 0xFFBAE6FD.toInt()
+    private val LIGHT_BLUE = BUTTON_BLUE
+    private val PRESSED_BLUE = 0xFF7DD3FC.toInt()
     private val INK = 0xFF1E293B.toInt()
 
     fun style(view: View, color: Int, radius: Int = 9, stroke: Int? = null, textColor: Int? = null) {
@@ -27,7 +29,7 @@ object TapFeedback {
             stroke?.let { setStroke(view.resources.displayMetrics.density.toInt().coerceAtLeast(1),it) }
         }
         view.background = StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_pressed),shape(LIGHT_BLUE))
+            addState(intArrayOf(android.R.attr.state_pressed),shape(if (color == BUTTON_BLUE) PRESSED_BLUE else LIGHT_BLUE))
             addState(intArrayOf(),shape(color))
         }
         if(view is TextView && textColor != null) {

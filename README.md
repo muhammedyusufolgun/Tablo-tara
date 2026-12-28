@@ -1,6 +1,6 @@
 # Excel Tara ve Karşılaştır
 
-Android 8.0 ve üzeri için çevrimdışı Kotlin uygulaması. Siyah oval başlığa dokunmak her iki işlem alanındaki seçili verileri ve uygulama içindeki taslağı temizler; dışarı aktarılmış dosyalara dokunmaz. Sarı Tablo Tara ve turuncu Excel Karşılaştır düğmeleriyle bölümler arasında geçilir. Düğmelerde kısa titreşim ve açık mavi basılı durum geri bildirimi bulunur.
+Android 8.0 ve üzeri için çevrimdışı Kotlin uygulaması. Siyah oval başlığa dokunmak her iki işlem alanındaki seçili verileri ve uygulama içindeki taslağı temizler; dışarı aktarılmış dosyalara dokunmaz. Açık mavi Tablo Tara ve Excel Karşılaştır düğmeleriyle bölümler arasında geçilir; Excel Aktar ve PDF Aktar düğmeleri de açık mavidir. Düğmelerde kısa titreşim ve açık mavi basılı durum geri bildirimi bulunur.
 
 ## Tablo Tara
 
