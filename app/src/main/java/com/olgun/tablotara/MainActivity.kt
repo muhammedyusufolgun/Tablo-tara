@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
         restoreTable()
         // Explicit edge-to-edge safe area: display cutout, status bar and navigation bar.
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (android.os.Build.VERSION.SDK_INT < 26) window.navigationBarColor = Color.BLACK
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = true
             isAppearanceLightNavigationBars = true
