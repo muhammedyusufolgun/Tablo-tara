@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Tablo Tara</string>
+    <string name="app_name">Excel Tara ve Karşılaştır</string>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">true</item>

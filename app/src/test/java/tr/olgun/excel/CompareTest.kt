@@ -1,0 +1,24 @@
+package tr.olgun.excel
+import org.junit.Assert.*
+import org.junit.Test
+
+class CompareTest {
+    private fun v(s: String) = Value("text", s)
+    @Test fun differences() {
+        val a = mapOf("S" to mapOf(Pos(1,1) to v("x"), Pos(1,2) to v("a"), Pos(2,1) to v("delete")))
+        val b = mapOf("S" to mapOf(Pos(1,1) to v("x"), Pos(1,2) to v("b"), Pos(3,1) to v("add")))
+        val ds = Compare.run(a,b)
+        assertEquals(listOf(Kind.CHANGED,Kind.REMOVED,Kind.ADDED),ds.map { it.kind })
+        assertEquals("B1",ds[0].address)
+    }
+    @Test fun sortedKeys() {
+        val a = mapOf("S" to mapOf(Pos(2,1) to v("1"), Pos(2,2) to v("A"), Pos(3,1) to v("2"), Pos(3,2) to v("B")))
+        val b = mapOf("S" to mapOf(Pos(3,1) to v("1"), Pos(3,2) to v("A"), Pos(2,1) to v("2"), Pos(2,2) to v("B")))
+        assertTrue(Compare.run(a,b,1).isEmpty())
+    }
+    @Test fun formula() {
+        val p=Pos(1,1)
+        assertEquals(Kind.CHANGED, Compare.run(mapOf("S" to mapOf(p to Value("number","1","1+0"))),mapOf("S" to mapOf(p to Value("number","1","2-1")))).single().kind)
+    }
+    @Test fun column() { assertEquals("XFD",colName(16384)); assertEquals(Pos(37,28),position("AB37")); assertEquals("1",number("1.000")) }
+}

@@ -1,4 +1,4 @@
-name: Tablo Tara APK
+name: Excel-Tara-Karsilastir
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -37,12 +37,12 @@ jobs:
       - name: Verify APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Tablo-Tara.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Tablo-Tara.apk
-          sha256sum dist/Tablo-Tara.apk > dist/Tablo-Tara.apk.sha256
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Excel-Tara-Karsilastir.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Excel-Tara-Karsilastir.apk
+          sha256sum dist/Excel-Tara-Karsilastir.apk > dist/Excel-Tara-Karsilastir.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: Tablo-Tara
+          name: Excel-Tara-Karsilastir
           path: dist/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -53,3 +53,10 @@ jobs:
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
+      - name: Publish APK
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" dist/Excel-Tara-Karsilastir.apk dist/Excel-Tara-Karsilastir.apk.sha256 --title "Excel Tara ve Karşılaştır - $TAG" --notes "Android debug APK; test, lint ve imza doğrulaması başarılı." --target "$GITHUB_SHA"

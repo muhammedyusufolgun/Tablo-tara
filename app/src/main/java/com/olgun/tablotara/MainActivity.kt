@@ -1,6 +1,9 @@
 package com.olgun.tablotara
 
 import android.app.AlertDialog
+import android.content.Intent
+import android.util.TypedValue
+import tr.olgun.excel.CompareActivity
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -183,13 +186,23 @@ class MainActivity : ComponentActivity() {
         setContentView(root)
 
         // Main black rounded title band beneath the camera cutout.
-        val title = label("Tablo Tara", 23f, white, true).apply {
+        val title = label(getString(R.string.app_name), 21f, white, true).apply {
             gravity = Gravity.CENTER
             background = shape(Color.BLACK, 28)
             setPadding(dp(14),dp(11),dp(14),dp(11))
-            contentDescription = "Tablo Tara"
+            maxLines = 1
+            setAutoSizeTextTypeUniformWithConfiguration(13, 21, 1, TypedValue.COMPLEX_UNIT_SP)
+            contentDescription = getString(R.string.app_name)
         }
-        add(root, title)
+        add(root, title, height = dp(52))
+        val scanTab = button("Tablo Tara", blue) { /* Already selected. */ }.apply {
+            isClickable = false; isFocusable = false; contentDescription = "Tablo Tara, seçili"
+        }
+        val compareTab = button("Excel Karşılaştır", white, blue) {
+            if (busy) toast("Önce tarama işleminin bitmesini bekleyin.")
+            else startActivity(Intent(this, CompareActivity::class.java))
+        }
+        split(root, scanTab, compareTab, top = 7)
         val scrolling = ScrollView(this).apply { isFillViewport = false; clipToPadding = false }
         root.addView(scrolling, LinearLayout.LayoutParams(-1,0,1f).apply { topMargin = dp(10) })
         content = vertical().apply { setPadding(0,0,0,dp(12)) }
@@ -265,10 +278,10 @@ class MainActivity : ComponentActivity() {
         add(content,tableCard,10)
 
         exportButton = button("Excel Olarak Kaydet",green) {
-            if (data.isNotEmpty()) runCatching { saveExcel.launch("Tablo-Tara.xlsx") }.onFailure { toast("Dosya seçici açılamadı.") }
+            if (data.isNotEmpty()) runCatching { saveExcel.launch("Excel-Tara.xlsx") }.onFailure { toast("Dosya seçici açılamadı.") }
         }
         csvButton = button("CSV Olarak Kaydet",white,green) {
-            if (data.isNotEmpty()) runCatching { saveCsv.launch("Tablo-Tara.csv") }.onFailure { toast("Dosya seçici açılamadı.") }
+            if (data.isNotEmpty()) runCatching { saveCsv.launch("Excel-Tara.csv") }.onFailure { toast("Dosya seçici açılamadı.") }
         }
         add(content,exportButton,12)
         add(content,csvButton,7)

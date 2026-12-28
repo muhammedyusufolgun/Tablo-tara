@@ -1,33 +1,40 @@
-# Tablo Tara
+# Excel Tara ve Karşılaştır
 
-Fotoğraf veya ekran görüntüsündeki tabloyu çevrimdışı algılayıp düzenlenebilir Excel (.xlsx) ve CSV dosyasına dönüştüren Kotlin Android uygulaması.
+Android 8.0 (API 26) ve üzeri için Kotlin ile geliştirilen çevrimdışı Excel tarama ve karşılaştırma uygulaması. İki işlev tek APK içinde, siyah oval başlığın altındaki sekmelerden açılır.
 
-## Kullanım
+## Tablo Tara
 
-1. **Fotoğraf Çek** veya **Galeriden Seç** ile tablo görüntüsünü açın.
-2. Mavi dört köşeyi tabloya göre ayarlayın. Gerekiyorsa fotoğrafı 90° döndürün.
-3. **Tabloyu Tara** düğmesine dokunun. Kontrast, keskinlik ve uygun durumda hafif eğiklik otomatik düzeltilir.
-4. Sonucu gözden geçirin. Hücreye dokunarak düzenleyin; satır veya sütun başlığına dokunarak ilgili satırı/sütunu seçin. Yeni taramayı mevcut tablonun altına ekleyebilirsiniz.
-5. **Excel Olarak Kaydet** veya **CSV Olarak Kaydet** ile dosya konumunu seçin.
+1. Kamera veya galeriden bir tablo fotoğrafı açın.
+2. Dört köşeyi tabloya göre ayarlayın; gerekirse 90° döndürün.
+3. Tabloyu Tara düğmesiyle cihazdaki Latin OCR modeli (Türkçe karakterler dahil) ve yerel çizgi/metin konumu algılama algoritması çalışır.
+4. Hücreleri, satırları ve sütunları düzenleyin; yeni taramaları mevcut tabloya ekleyin.
+5. XLSX veya CSV olarak kaydedin.
 
-## Teknik özellikler
+## Excel Karşılaştır
 
-- Android 6.0 ve üzeri; Android 15 hedef SDK (35).
-- Başlık, kamera kesimi ve durum çubuğu güvenli alanının altında, siyah oval köşeli bantta beyaz yazı olarak gösterilir.
-- Google ML Kit'in uygulamaya gömülen Latin OCR modeli; Türkçe karakterler dahil Latin tabanlı metin tanıma.
-- Kotlin ile yerel çizgi ve metin konumu tabanlı hücre algılama. OpenCV yerine bağımsız piksel işlemci kullanılır.
-- Gerçek OOXML XLSX (metin ve sayısal hücreler); CSV UTF-8 BOM ve noktalı virgül ayırıcı.
-- En fazla 300 satır, 60 sütun; karışık/birleşik hücreli ve çizgisiz tablolar için sonuç mutlaka kontrol edilmelidir.
-- Harici sunucu yok; internet izni kaldırılmıştır. Taslak yalnızca uygulamanın özel dahili alanında tutulur; Android yedekleme kapalıdır.
+- Eski ve yeni XLS/XLSX dosyalarını seçin. İsterseniz bir taraf için son taranan/düzenlenen tabloyu seçebilirsiniz (kaydetme gerekmez).
+- Bir tarama çok sayfalı bir Excel ile karşılaştırılıyorsa hedef çalışma sayfasını seçin.
+- Hücre adresi veya benzersiz anahtar sütun ile eşleştirme; ilk satır başlık kabul edilir.
+- Yeşil: eklenen, sarı: değişen, kırmızı: silinen hücre. Eşleşen hücre sayısı ayrıca gösterilir.
+- Arama ve filtreleme; renkli Excel ve PDF fark raporları.
+- İki dosyada sayfalar isimlerine göre karşılaştırılır. Biçimlendirme değil hücre içeriği, formül ve kaydedilmiş formül sonucu karşılaştırılır; formüller yeniden hesaplanmaz.
+- Anahtar sütun seçilen satırlarda boş ya da yinelenen anahtarlar kabul edilmez.
+
+## Güvenlik ve sınırlar
+
+- Fotoğraf/OCR ve Excel işlemleri cihazda gerçekleştirilir. Uygulamanın internet izni yoktur.
+- Taslak yalnızca uygulamaya ait özel dahili alanda tutulur; yedekleme kapalıdır.
+- Tarama tablosu: 300 satır, 60 sütun. Karmaşık, birleşik ve çizgisiz tablolarda sonucu kontrol edin.
+- Karşılaştırma: dosya başına 64 MB ve 350.000 dolu hücre.
 
 ## Derleme
 
-GitHub Actions > **Tablo Tara APK** çalıştırması, JVM birim testlerini ve Android lint kontrolünü çalıştırır; debug imzalı **Tablo-Tara.apk** dosyasını ve SHA-256 sağlama toplamını `Tablo-Tara` artifact olarak oluşturur.
+GitHub Actions: **Excel-Tara-Karsilastir**. Birim testleri, Android lint, APK derleme ve imza doğrulaması sonrası `Excel-Tara-Karsilastir.apk` üretilir.
 
-Yerel derleme için JDK 17, Android SDK 35, Build Tools 35.0.0 ve Gradle 8.9 gerekir:
+JDK 17, Android SDK 35, Build Tools 35.0.0 ve Gradle 8.9:
 
 ```sh
 gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-Debug imzası geliştirme/test içindir; farklı bir imzaya sahip önceki kurulumun üzerine doğrudan yüklenemez.
+Debug imzası geliştirme/test içindir; farklı imzayla yapılmış önceki kurulumun üzerine yüklemek mümkün olmayabilir.
