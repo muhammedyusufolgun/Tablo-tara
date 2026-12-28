@@ -9,8 +9,8 @@ android {
         applicationId = "com.olgun.tablotara"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 3
+        versionName = "2.0.1"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

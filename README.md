@@ -8,7 +8,7 @@ Android 8.0 (API 26) ve üzeri için Kotlin ile geliştirilen çevrimdışı Exc
 2. Dört köşeyi tabloya göre ayarlayın; gerekirse 90° döndürün.
 3. Tabloyu Tara düğmesiyle cihazdaki Latin OCR modeli (Türkçe karakterler dahil) ve yerel çizgi/metin konumu algılama algoritması çalışır.
 4. Hücreleri, satırları ve sütunları düzenleyin; yeni taramaları mevcut tabloya ekleyin.
-5. XLSX veya CSV olarak kaydedin.
+5. Düzenlenebilir XLSX olarak kaydedin.
 
 ## Excel Karşılaştır
 

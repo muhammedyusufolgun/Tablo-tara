@@ -80,7 +80,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var resetButton: Button
     private lateinit var scanButton: Button
     private lateinit var exportButton: Button
-    private lateinit var csvButton: Button
     private lateinit var clearButton: Button
     private lateinit var addRowButton: Button
     private lateinit var addColButton: Button
@@ -101,10 +100,7 @@ class MainActivity : ComponentActivity() {
         if (success && uri != null) openImage(uri, file) else file?.delete()
     }
     private val saveExcel = registerForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { uri ->
-        uri?.let { export(it, true) }
-    }
-    private val saveCsv = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let { export(it, false) }
+        uri?.let { export(it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -280,11 +276,7 @@ class MainActivity : ComponentActivity() {
         exportButton = button("Excel Olarak Kaydet",green) {
             if (data.isNotEmpty()) runCatching { saveExcel.launch("Excel-Tara.xlsx") }.onFailure { toast("Dosya seçici açılamadı.") }
         }
-        csvButton = button("CSV Olarak Kaydet",white,green) {
-            if (data.isNotEmpty()) runCatching { saveCsv.launch("Excel-Tara.csv") }.onFailure { toast("Dosya seçici açılamadı.") }
-        }
         add(content,exportButton,12)
-        add(content,csvButton,7)
         add(root,label("Muhammed Yusuf OLGUN",12f,muted).apply { gravity = Gravity.CENTER; setPadding(0,dp(6),0,dp(2)) },2)
     }
 
@@ -305,7 +297,6 @@ class MainActivity : ComponentActivity() {
         rotateButton.isEnabled = !busy && hasImage
         resetButton.isEnabled = !busy && hasImage
         exportButton.isEnabled = !busy && hasTable
-        csvButton.isEnabled = !busy && hasTable
         addRowButton.isEnabled = !busy && hasTable && data.size < TableEngine.MAX_ROWS
         addColButton.isEnabled = !busy && hasTable && data.first().size < TableEngine.MAX_COLS
         delRowButton.isEnabled = !busy && hasTable && selectedRow in data.indices
@@ -314,7 +305,7 @@ class MainActivity : ComponentActivity() {
         clearButton.isEnabled = !busy && hasTable
         prevButton.isEnabled = !busy && page > 0
         nextButton.isEnabled = !busy && (page+1)*pageSize < data.size
-        listOf(cameraButton,galleryButton,scanButton,rotateButton,resetButton,exportButton,csvButton,addRowButton,addColButton,delRowButton,delColButton,newTableButton,clearButton,prevButton,nextButton).forEach {
+        listOf(cameraButton,galleryButton,scanButton,rotateButton,resetButton,exportButton,addRowButton,addColButton,delRowButton,delColButton,newTableButton,clearButton,prevButton,nextButton).forEach {
             it.alpha = if (it.isEnabled) 1f else .45f
         }
     }
@@ -604,18 +595,18 @@ class MainActivity : ComponentActivity() {
             if (count > 0) data = rows.map { r -> MutableList(count) { r.getOrElse(it) { "" } } }.toMutableList()
         }
     }
-    private fun export(uri: Uri, xlsx: Boolean) {
+    private fun export(uri: Uri) {
         if (data.isEmpty() || busy) return
         val snapshot = data.map { it.toList() }
         setBusy(true,"Dosya hazırlanıyor…")
         worker.execute {
             val result = runCatching {
                 val out = contentResolver.openOutputStream(uri,"wt") ?: error("Dosya açılamadı")
-                out.use { if (xlsx) ExcelExport.xlsx(it,snapshot) else ExcelExport.csv(it,snapshot) }
+                out.use { ExcelExport.xlsx(it,snapshot) }
             }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                setBusy(false,if (result.isSuccess) (if (xlsx) "Excel dosyası kaydedildi." else "CSV dosyası kaydedildi.") else "Dosya kaydedilemedi.")
+                setBusy(false,if (result.isSuccess) "Excel dosyası kaydedildi." else "Dosya kaydedilemedi.")
                 if (result.isSuccess) toast("Dosya kaydedildi.")
             }
         }
