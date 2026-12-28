@@ -3,6 +3,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.apache.poi.hssf.usermodel.HSSFWorkbook
 import java.io.File
+import java.util.zip.ZipFile
 
 class WorkbookTest {
     @Test fun xlsxRoundTrip() {
@@ -31,5 +32,43 @@ class WorkbookTest {
             assertEquals(Value("number","15"),book["S"]?.get(Pos(1,2)))
             assertEquals(Value("number","17","B1+2"),book["S"]?.get(Pos(1,3)))
         } finally { file.delete() }
+    }
+
+    @Test fun shiftedXlsRowsAndColoredXlsxReport() {
+        val old=File.createTempFile("old-list", ".xls")
+        val next=File.createTempFile("new-list", ".xls")
+        val report=File.createTempFile("diff-list", ".xlsx")
+        try {
+            fun write(file:File, values:List<List<String>>) {
+                HSSFWorkbook().use { book ->
+                    val sheet=book.createSheet("S")
+                    values.forEachIndexed { r, cells ->
+                        val row=sheet.createRow(r)
+                        cells.forEachIndexed { c, value -> row.createCell(c).setCellValue(value) }
+                    }
+                    file.outputStream().use { book.write(it) }
+                }
+            }
+            write(old,listOf(listOf("ID","Ad"),listOf("1","Ali"),listOf("2","Bora"),listOf("3","Cem")))
+            write(next,listOf(listOf("ID","Ad"),listOf("4","Deniz"),listOf("1","Ali"),listOf("3","Cem yeni")))
+            val result=Compare.runAll(WorkbookIO.read(old),WorkbookIO.read(next))
+            assertEquals(DifferenceCount(2,1),result.counts[Kind.ADDED])
+            assertEquals(DifferenceCount(2,1),result.counts[Kind.REMOVED])
+            assertEquals(DifferenceCount(1,1),result.counts[Kind.CHANGED])
+            report.outputStream().use { WorkbookIO.write(it,result.diffs) }
+            val values=WorkbookIO.read(report).getValue("Farklar")
+            for(kind in Kind.values()) {
+                assertEquals(result.counts.getValue(kind).cells,
+                    values.count { it.key.col==3 && it.value.raw==kind.title })
+            }
+            ZipFile(report).use { zip ->
+                val styles=zip.getInputStream(zip.getEntry("xl/styles.xml")).bufferedReader().use { it.readText() }
+                val sheet=zip.getInputStream(zip.getEntry("xl/worksheets/sheet1.xml")).bufferedReader().use { it.readText() }
+                for(color in listOf("FFBBF7D0","FFFDE68A","FFFECACA")) assertTrue(styles.contains(color))
+                result.diffs.forEachIndexed { i,d ->
+                    for(col in 'A'..'E') assertTrue(sheet.contains("r=\"$col${i+2}\" s=\"${d.kind.ordinal+1}\""))
+                }
+            }
+        } finally { old.delete(); next.delete(); report.delete() }
     }
 }

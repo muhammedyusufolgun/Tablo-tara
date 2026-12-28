@@ -13,8 +13,8 @@ Android 8.0 ve üzeri için çevrimdışı Kotlin uygulaması. Siyah oval başl�
 ## Excel Karşılaştır
 
 - Excel 1.Dosya ve Excel 2.Dosya düğmeleri doğrudan dosya seçiciyi açar; XLS ve XLSX desteklenir.
-- Karşılaştırma yöntemi sorulmaz: iki dosyadaki veri içeren tüm hücreler sayfa ve hücre adresi üzerinden karşılaştırılır. Tek sayfalı dosyalarda sayfa adları farklı olsa da doğrudan eşleştirilir; çok sayfalı dosyalarda isimler kullanılır.
-- Eklenen hücreler yeşil, değişenler sarı, silinenler kırmızı renkte. Sayaçlar farklı hücreleri sayar; satır numarası, hücre adresi ve eski/yeni değer sonuç listesinde görünür. Renkli sayacı dokunarak filtreleyebilir, tekrar dokunarak tümünü görebilirsiniz.
+- Karşılaştırma yöntemi sorulmaz: veri içeren tüm hücreler karşılaştırılır. Önce aynı içerikteki satırlar (kaymış veya yeniden sıralanmış olsa da) eşleştirilir. Düzenlenen satırlar varsa benzersiz ortak hücre veya komşu eşleşmelerin gösterdiği adres üzerinden eşleştirilir. Eşleşmeyen satırların dolu hücreleri eklenen veya silinen olarak işaretlenir. Anahtar bilgisi olmayan ve yerinde bütünüyle değiştirilen satırlar, bir satırın silinip aynı konuma başka bir satır eklenmesinden kesin olarak ayırt edilemez. Tek sayfalı dosyalarda sayfa adları farklı olsa da doğrudan eşleştirilir; çok sayfalı dosyalarda isimler kullanılır.
+- Eklenen hücreler yeşil, değişenler sarı, silinenler kırmızı renkte. Sayaçlarda farklı hücre adetlerinin yanı sıra ilgili benzersiz satır adetleri gösterilir; satır numarası, hücre adresi ve eski/yeni değer sonuç listesinde görünür. Renkli sayacı dokunarak filtreleyebilir, tekrar dokunarak tümünü görebilirsiniz.
 - Excel ve PDF fark raporu. Formüller yeniden hesaplanmaz; kayıtlı formül ve değer karşılaştırılır.
 - Fotoğraftan gelen bir tabloyu karşılaştırmak için önce XLSX olarak kaydedip dosya seçicisinden açın.
 

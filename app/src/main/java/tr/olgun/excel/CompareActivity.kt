@@ -34,12 +34,13 @@ class CompareActivity : ComponentActivity() {
     private val ink = 0xFF1E293B.toInt()
     private val gray = 0xFF64748B.toInt()
     private val border = 0xFFCBD5E1.toInt()
-    private val palette = intArrayOf(0xFFDCFCE7.toInt(),0xFFFEF3C7.toInt(),0xFFFEE2E2.toInt())
+    private val palette = intArrayOf(0xFFBBF7D0.toInt(),0xFFFDE68A.toInt(),0xFFFECACA.toInt())
     private val tones = intArrayOf(0xFF166534.toInt(),0xFF92400E.toInt(),0xFF991B1B.toInt())
     private val worker = Executors.newSingleThreadExecutor()
     private var oldUri: Uri? = null
     private var newUri: Uri? = null
     private var matched = 0
+    private var totals = emptyMap<Kind, DifferenceCount>()
     private var all = emptyList<Diff>()
     private var visible = emptyList<Diff>()
     private var selectedKind: Kind? = null
@@ -139,14 +140,14 @@ class CompareActivity : ComponentActivity() {
         root.addFull(progress,4)
         val counters=row()
         counts=Kind.values().mapIndexed { i, kind ->
-            text("0\n${kind.title}",14f,tones[i],true).apply {
+            text("0\n${kind.title}\n0 satır",13f,tones[i],true).apply {
                 gravity=Gravity.CENTER
                 TapFeedback.style(this,palette[i],8,null,tones[i])
                 TapFeedback.bind(this) {
                     selectedKind=if(selectedKind==kind)null else kind
                     renderResults()
                 }
-                counters.addEqual(this,50,if(i==0)0 else 6)
+                counters.addEqual(this,64,if(i==0)0 else 6)
             }
         }
         root.addFull(counters,top=7)
@@ -181,7 +182,7 @@ class CompareActivity : ComponentActivity() {
     }
     private fun clearResults() {
         generation++
-        all=emptyList(); visible=emptyList(); matched=0; completed=false
+        all=emptyList(); visible=emptyList(); matched=0; totals=emptyMap(); completed=false
         selectedKind=null; pendingExport=emptyList()
         updateFileLabels(); setBusy(false); renderResults()
         list.setSelection(0)
@@ -216,7 +217,7 @@ class CompareActivity : ComponentActivity() {
         if(busy)return
         generation++
         val token=generation
-        all=emptyList(); matched=0; completed=false; selectedKind=null; setBusy(true); renderResults()
+        all=emptyList(); matched=0; totals=emptyMap(); completed=false; selectedKind=null; setBusy(true); renderResults()
         status.text="Excel tabloları karşılaştırılıyor…"
         worker.execute {
             try {
@@ -224,7 +225,7 @@ class CompareActivity : ComponentActivity() {
                 val result=Compare.runAll(old,new)
                 runOnUiThread {
                     if(!active(token)) return@runOnUiThread
-                    all=result.diffs; matched=result.matched; completed=true
+                    all=result.diffs; matched=result.matched; totals=result.counts; completed=true
                     setBusy(false); renderResults()
                 }
             } catch(e:Exception) { failure(token,e) }
@@ -246,10 +247,10 @@ class CompareActivity : ComponentActivity() {
     }
     private fun renderResults() {
         visible=if(selectedKind==null)all else all.filter { it.kind==selectedKind }
-        val total=all.groupingBy { it.kind }.eachCount()
         counts.forEachIndexed { i,v ->
             val kind=Kind.values()[i]
-            v.text="${total[kind] ?: 0}\n${kind.title}"
+            val count=totals[kind] ?: DifferenceCount(0,0)
+            v.text="${count.cells}\n${kind.title}\n${count.rows} satır"
             TapFeedback.style(v,palette[i],8,if(selectedKind==kind) tones[i] else null,tones[i])
         }
         status.text=when {
@@ -287,6 +288,7 @@ class CompareActivity : ComponentActivity() {
         try {
             val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface=Typeface.create("sans-serif",Typeface.NORMAL); textSize=11f }
             var index=0; var y=0f
+            val reportCounts=ComparisonResult(diffs,0).counts
             var page:PdfDocument.Page?=null
             fun nextPage() {
                 page?.let(doc::finishPage)
@@ -295,16 +297,24 @@ class CompareActivity : ComponentActivity() {
                 paint.color=ink; paint.typeface=Typeface.DEFAULT_BOLD; paint.textSize=18f
                 canvas.drawText("Excel Tara ve Karşılaştır",26f,34f,paint)
                 paint.textSize=10f; paint.typeface=Typeface.DEFAULT
-                canvas.drawText("Farklı hücre: ${diffs.size}   •   Sayfa $index",26f,49f,paint)
+                val summary=Kind.values().joinToString("   •   ") { kind ->
+                    val count=reportCounts[kind] ?: DifferenceCount(0,0)
+                    "${kind.title}: ${count.cells} hücre / ${count.rows} satır"
+                }
+                canvas.drawText("$summary   •   Sayfa $index",26f,49f,paint)
                 canvas.drawText("Muhammed Yusuf OLGUN",690f,575f,paint)
                 paint.textSize=11f; y=64f
             }
-            fun line(s:String,color:Int) {
+            fun line(s:String,color:Int,fill:Int?=null) {
                 for(part in s.split('\n')) {
                     var remaining=part
                     do {
                         if(y>552f) nextPage()
                         val count=if(remaining.isEmpty())0 else paint.breakText(remaining,true,784f,null).coerceAtLeast(1)
+                        if(fill!=null) {
+                            paint.color=fill
+                            page!!.canvas.drawRect(26f,y-11f,816f,y+4f,paint)
+                        }
                         paint.color=color; page!!.canvas.drawText(remaining.take(count),30f,y,paint); y+=15
                         remaining=remaining.drop(count)
                     } while(remaining.isNotEmpty())
@@ -314,11 +324,10 @@ class CompareActivity : ComponentActivity() {
             if(diffs.isEmpty()) line("Fark bulunamadı.",ink)
             for(d in diffs) {
                 if(y>510f) nextPage()
-                val canvas=page!!.canvas
-                paint.color=palette[d.kind.ordinal]; canvas.drawRect(26f,y-12,816f,y+4,paint)
-                line("${d.kind.title}  |  ${d.sheet}  |  ${d.address}",tones[d.kind.ordinal])
-                line("Eski: "+(d.before?.display() ?: "—"),ink)
-                line("Yeni: "+(d.after?.display() ?: "—"),ink)
+                val fill=palette[d.kind.ordinal]
+                line("${d.kind.title}  |  ${d.sheet}  |  ${d.address}",tones[d.kind.ordinal],fill)
+                line("Eski: "+(d.before?.display() ?: "—"),ink,fill)
+                line("Yeni: "+(d.after?.display() ?: "—"),ink,fill)
                 y+=6
             }
             page?.let(doc::finishPage)
@@ -350,12 +359,20 @@ class CompareActivity : ComponentActivity() {
             }
             TapFeedback.style(box,palette[d.kind.ordinal],6,tones[d.kind.ordinal])
             (box.getChildAt(0) as TextView).apply {
-                val actualRow=(d.newPos ?: d.oldPos)?.row
-                text="${d.sheet}\nSatır $actualRow · ${d.address}\n${d.kind.title}"
+                val oldRow=d.oldPos?.row
+                val newRow=d.newPos?.row
+                val rowLabel=if(oldRow!=null && newRow!=null && oldRow!=newRow) "$oldRow → $newRow" else (newRow ?: oldRow).toString()
+                text="${d.sheet}\nSatır $rowLabel · ${d.address}\n${d.kind.title}"
                 setTextColor(tones[d.kind.ordinal])
             }
-            (box.getChildAt(1) as TextView).text=d.before?.display() ?: "—"
-            (box.getChildAt(2) as TextView).text=d.after?.display() ?: "—"
+            (box.getChildAt(1) as TextView).apply {
+                text=d.before?.display() ?: "—"
+                setTextColor(if(d.before==null)gray else tones[d.kind.ordinal])
+            }
+            (box.getChildAt(2) as TextView).apply {
+                text=d.after?.display() ?: "—"
+                setTextColor(if(d.after==null)gray else tones[d.kind.ordinal])
+            }
             TapFeedback.bind(box) {
                 AlertDialog.Builder(this@CompareActivity).setTitle("${d.sheet} • ${d.address}")
                     .setMessage("${d.kind.title}\n\nEski değer:\n${d.before?.display() ?: "—"}\n\nYeni değer:\n${d.after?.display() ?: "—"}").setPositiveButton("Kapat",null).show()
