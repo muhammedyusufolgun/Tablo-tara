@@ -1,40 +1,28 @@
 # Excel Tara ve Karşılaştır
 
-Android 8.0 (API 26) ve üzeri için Kotlin ile geliştirilen çevrimdışı Excel tarama ve karşılaştırma uygulaması. İki işlev tek APK içinde, siyah oval başlığın altındaki sekmelerden açılır.
+Android 8.0 ve üzeri için çevrimdışı Kotlin uygulaması. Siyah oval başlığa dokunmak her iki işlem alanındaki seçili verileri ve uygulama içindeki taslağı temizler; dışarı aktarılmış dosyalara dokunmaz. Sarı Tablo Tara ve turuncu Excel Karşılaştır düğmeleriyle bölümler arasında geçilir. Düğmelerde kısa titreşim ve açık mavi basılı durum geri bildirimi bulunur.
 
 ## Tablo Tara
 
-1. Kamera veya galeriden bir tablo fotoğrafı açın.
-2. Dört köşeyi tabloya göre ayarlayın; gerekirse 90° döndürün.
-3. Tabloyu Tara düğmesiyle cihazdaki Latin OCR modeli (Türkçe karakterler dahil) ve yerel çizgi/metin konumu algılama algoritması çalışır.
-4. Hücreleri, satırları ve sütunları düzenleyin; yeni taramaları mevcut tabloya ekleyin.
+1. Kamera veya Android dosya seçicisinden fotoğrafı açın. Dosya seçicisi, depolama sağlayıcılarının uygulamaya açtığı klasörleri gösterir.
+2. Tam ekran seçimde dört köşeyi ve dört kenar noktasını sürükleyin; alan daraldığında otomatik yakınlaştırılır. Canlı mercek, iki parmakla yakınlaştırma, tam görsel ve köşe sıfırlama seçenekleri vardır.
+3. Alanı onaylayın ve Tabloyu Tara düğmesine dokunun. Orijinal ve iyileştirilmiş fotoğrafın OCR sonuçları değerlendirilir, hafif eğiklik ve kontrast düzeltilir.
+4. Hücreleri, satırları ve sütunları elle düzenleyin; gerekirse yeni taramayı mevcut tabloya ekleyin.
 5. Düzenlenebilir XLSX olarak kaydedin.
 
 ## Excel Karşılaştır
 
-- Eski ve yeni XLS/XLSX dosyalarını seçin. İsterseniz bir taraf için son taranan/düzenlenen tabloyu seçebilirsiniz (kaydetme gerekmez).
-- Bir tarama çok sayfalı bir Excel ile karşılaştırılıyorsa hedef çalışma sayfasını seçin.
-- Hücre adresi veya benzersiz anahtar sütun ile eşleştirme; ilk satır başlık kabul edilir.
-- Yeşil: eklenen, sarı: değişen, kırmızı: silinen hücre. Eşleşen hücre sayısı ayrıca gösterilir.
-- Arama ve filtreleme; renkli Excel ve PDF fark raporları.
-- İki dosyada sayfalar isimlerine göre karşılaştırılır. Biçimlendirme değil hücre içeriği, formül ve kaydedilmiş formül sonucu karşılaştırılır; formüller yeniden hesaplanmaz.
-- Anahtar sütun seçilen satırlarda boş ya da yinelenen anahtarlar kabul edilmez.
+- Excel 1.Dosya ve Excel 2.Dosya düğmeleri doğrudan dosya seçiciyi açar; XLS ve XLSX desteklenir.
+- Karşılaştırma yöntemi sorulmaz: iki dosyadaki veri içeren tüm hücreler sayfa ve hücre adresi üzerinden karşılaştırılır. Tek sayfalı dosyalarda sayfa adları farklı olsa da doğrudan eşleştirilir; çok sayfalı dosyalarda isimler kullanılır.
+- Eklenen hücreler yeşil, değişenler sarı, silinenler kırmızı renkte. Sayaçlar farklı hücreleri sayar; satır numarası, hücre adresi ve eski/yeni değer sonuç listesinde görünür. Renkli sayacı dokunarak filtreleyebilir, tekrar dokunarak tümünü görebilirsiniz.
+- Excel ve PDF fark raporu. Formüller yeniden hesaplanmaz; kayıtlı formül ve değer karşılaştırılır.
+- Fotoğraftan gelen bir tabloyu karşılaştırmak için önce XLSX olarak kaydedip dosya seçicisinden açın.
 
-## Güvenlik ve sınırlar
+## Sınırlar ve derleme
 
-- Fotoğraf/OCR ve Excel işlemleri cihazda gerçekleştirilir. Uygulamanın internet izni yoktur.
-- Taslak yalnızca uygulamaya ait özel dahili alanda tutulur; yedekleme kapalıdır.
-- Tarama tablosu: 300 satır, 60 sütun. Karmaşık, birleşik ve çizgisiz tablolarda sonucu kontrol edin.
-- Karşılaştırma: dosya başına 64 MB ve 350.000 dolu hücre.
-
-## Derleme
-
-GitHub Actions: **Excel-Tara-Karsilastir**. Birim testleri, Android lint, APK derleme ve imza doğrulaması sonrası `Excel-Tara-Karsilastir.apk` üretilir.
-
-JDK 17, Android SDK 35, Build Tools 35.0.0 ve Gradle 8.9:
-
-```sh
-gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
-```
-
-Debug imzası geliştirme/test içindir; farklı imzayla yapılmış önceki kurulumun üzerine yüklemek mümkün olmayabilir.
+- Fotoğraf ve belge işlemleri cihazda yapılır; internet izni yoktur.
+- Tarama tablosu: 300 satır, 60 sütun. OCR sonucu fotoğraf kalitesi ve tablo yapısına göre kontrol edilmelidir.
+- Excel karşılaştırma: dosya başına 64 MB ve 350.000 dolu hücre.
+- GitHub Actions: **Excel-Tara-Karsilastir**. Test, lint, APK derleme ve imza doğrulama sonrası `Excel-Tara-Karsilastir.apk` yayımlanır.
+- JDK 17, Android SDK 35, Build Tools 35.0.0 ve Gradle 8.9 ile `gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- APK debug imzası geliştirme/test içindir.

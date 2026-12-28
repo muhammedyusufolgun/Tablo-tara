@@ -1,15 +1,14 @@
 package com.olgun.tablotara
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Intent
 import android.util.TypedValue
 import tr.olgun.excel.CompareActivity
-import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -57,6 +56,10 @@ class MainActivity : ComponentActivity() {
     private var captured: Uri? = null
     private var cameraFile: File? = null
     private var busy = false
+    private var generation=0L
+    private var seenSession=SessionClear.version
+    private lateinit var scrolling:ScrollView
+    private var cropDialog:Dialog?=null
     private var data = mutableListOf<MutableList<String>>()
     private var page = 0
     private var selectedRow = -1
@@ -89,7 +92,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var nextButton: Button
     private lateinit var newTableButton: Button
 
-    private val selectImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    private val selectImage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { openImage(it) }
     }
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
@@ -126,6 +129,32 @@ class MainActivity : ComponentActivity() {
         renderTable()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if(::root.isInitialized && seenSession!=SessionClear.version) {
+            seenSession=SessionClear.version
+            clearScanner()
+        }
+    }
+    private fun active(token:Long)=!isDestroyed && generation==token
+    private fun resetAll() {
+        SessionClear.reset(this)
+        seenSession=SessionClear.version
+        clearScanner()
+    }
+    private fun clearScanner() {
+        generation++
+        cropDialog?.dismiss();cropDialog=null
+        cameraFile?.delete();cameraFile=null;captured=null
+        image=null;crop.setImage(null);previewCard.visibility=View.GONE
+        data.clear();page=0;selectedRow=-1;selectedCol=-1
+        persistTable()
+        setBusy(false,"Çevrimdışı • Görseller cihazınızda kalır.")
+        renderTable()
+        tableScroll.scrollTo(0,0)
+        scrolling.post { scrolling.scrollTo(0,0) }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("captured", captured?.toString())
@@ -160,9 +189,9 @@ class MainActivity : ComponentActivity() {
             minimumWidth = 0
             minWidth = 0
             setPadding(dp(9), dp(6), dp(9), dp(6))
-            background = RippleDrawable(ColorStateList.valueOf(0x26000000), shape(color, 10, if (color == white) border else null), null)
+            TapFeedback.style(this,color,10,if(color==white)border else null,textColor)
             stateListAnimator = null
-            setOnClickListener { action() }
+            TapFeedback.bind(this,action)
         }
 
     private fun vertical() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -184,22 +213,21 @@ class MainActivity : ComponentActivity() {
         // Main black rounded title band beneath the camera cutout.
         val title = label(getString(R.string.app_name), 21f, white, true).apply {
             gravity = Gravity.CENTER
-            background = shape(Color.BLACK, 28)
+            TapFeedback.style(this,Color.BLACK,28,null,white)
             setPadding(dp(14),dp(11),dp(14),dp(11))
             maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(13, 21, 1, TypedValue.COMPLEX_UNIT_SP)
-            contentDescription = getString(R.string.app_name)
+            contentDescription = getString(R.string.app_name)+", iki bölümü sıfırla"
+            TapFeedback.bind(this) { resetAll() }
         }
         add(root, title, height = dp(52))
-        val scanTab = button("Tablo Tara", blue) { /* Already selected. */ }.apply {
-            isClickable = false; isFocusable = false; contentDescription = "Tablo Tara, seçili"
-        }
-        val compareTab = button("Excel Karşılaştır", white, blue) {
+        val scanTab = button("Tablo Tara",TapFeedback.SCAN,dark) { }
+        val compareTab = button("Excel Karşılaştır",TapFeedback.COMPARE,dark) {
             if (busy) toast("Önce tarama işleminin bitmesini bekleyin.")
             else startActivity(Intent(this, CompareActivity::class.java))
         }
         split(root, scanTab, compareTab, top = 7)
-        val scrolling = ScrollView(this).apply { isFillViewport = false; clipToPadding = false }
+        scrolling = ScrollView(this).apply { isFillViewport = false; clipToPadding = false }
         root.addView(scrolling, LinearLayout.LayoutParams(-1,0,1f).apply { topMargin = dp(10) })
         content = vertical().apply { setPadding(0,0,0,dp(12)) }
         scrolling.addView(content, ViewGroup.LayoutParams(-1,-2))
@@ -209,24 +237,26 @@ class MainActivity : ComponentActivity() {
         add(source, label("Bir tablo fotoğrafı çekin veya galeriden seçin.",13f,muted), 5)
         cameraButton = button("Fotoğraf Çek") { launchCamera() }
         galleryButton = button("Galeriden Seç") {
-            runCatching { selectImage.launch("image/*") }.onFailure { toast("Galeri açılamadı.") }
+            runCatching { selectImage.launch(arrayOf("image/*")) }.onFailure { toast("Galeri açılamadı.") }
         }
         split(source, cameraButton, galleryButton, top = 12)
         add(content, source)
 
         previewCard = card().apply { visibility = View.GONE }
         add(previewCard,label("Fotoğrafı hazırla",16f,dark,true))
-        add(previewCard,label("Mavi köşeleri tablonun kenarlarına sürükleyin. Gerekirse döndürün.",12f,muted),5)
+        add(previewCard,label("Köşe ve kenar tutamaçlarıyla tablo alanını seçin.",12f,muted),5)
         crop = CropView(this).apply { contentDescription = "Tablo alanını dört köşeden ayarla"; setBackgroundColor(bg) }
-        add(previewCard, crop, 8, dp(252))
+        add(previewCard, crop, 8, dp(300))
+        add(previewCard,button("Alanı Tam Ekran Düzenle",white,blue) { showCropEditor() },7)
         rotateButton = button("90° Döndür", white, blue) {
             val original = image ?: return@button
+            val token=++generation
             setBusy(true, "Fotoğraf döndürülüyor…")
             worker.execute {
                 val result = runCatching { ScanImage.rotate(original,90f) }
                 runOnUiThread {
-                    if (isDestroyed) return@runOnUiThread
-                    result.onSuccess { image = it; crop.setImage(it); setBusy(false,"Fotoğraf hazır.") }
+                    if (!active(token)) return@runOnUiThread
+                    result.onSuccess { image = it; crop.setImage(it); setBusy(false,"Fotoğraf hazır."); showCropEditor() }
                         .onFailure { setBusy(false,"Fotoğraf döndürülemedi.") }
                 }
             }
@@ -280,6 +310,49 @@ class MainActivity : ComponentActivity() {
         add(root,label("Muhammed Yusuf OLGUN",12f,muted).apply { gravity = Gravity.CENTER; setPadding(0,dp(6),0,dp(2)) },2)
     }
 
+    private fun showCropEditor() {
+        val bitmap=image ?: return
+        if(busy || isDestroyed || cropDialog?.isShowing==true)return
+        val dialog=Dialog(this,android.R.style.Theme_Material_Light_NoActionBar)
+        cropDialog=dialog
+        val panel=vertical().apply { setBackgroundColor(0xFF0F172A.toInt());setPadding(dp(10),dp(6),dp(10),dp(6)) }
+        val heading=label(getString(R.string.app_name),20f,white,true).apply {
+            gravity=Gravity.CENTER;maxLines=1
+            setAutoSizeTextTypeUniformWithConfiguration(13,20,1,TypedValue.COMPLEX_UNIT_SP)
+            TapFeedback.style(this,Color.BLACK,28,null,white)
+            TapFeedback.bind(this) { dialog.dismiss(); resetAll() }
+        }
+        add(panel,heading,height=dp(48))
+        add(panel,label("Köşe ve kenarları sürükleyin; iki parmakla yakınlaştırın.",12f,white),7)
+        val editor=CropView(this).apply {
+            setBackgroundColor(0xFF0B1220.toInt())
+            setImage(bitmap);setCorners(crop.corners())
+            contentDescription="Tam ekran tablo seçimi; dört köşe ve dört kenar"
+        }
+        panel.addView(editor,LinearLayout.LayoutParams(-1,0,1f).apply { topMargin=dp(6) })
+        split(panel,button("Tam Görsel",white,blue) { editor.showWholeImage() },button("Köşeleri Sıfırla",white,blue) { editor.resetCorners() },top=6)
+        split(panel,button("Vazgeç",white,blue) { dialog.dismiss() },button("Alanı Onayla",green) {
+            crop.setCorners(editor.corners())
+            dialog.dismiss()
+            status.text="Alan seçildi. Tabloyu Tara düğmesine dokunun."
+        },top=6)
+        dialog.setContentView(panel)
+        dialog.window?.let { w ->
+            WindowCompat.setDecorFitsSystemWindows(w,false)
+            WindowCompat.getInsetsController(w,w.decorView).apply {
+                isAppearanceLightStatusBars=false;isAppearanceLightNavigationBars=false
+            }
+            ViewCompat.setOnApplyWindowInsetsListener(panel) { v,insets ->
+                val safe=insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                v.setPadding(safe.left+dp(8),safe.top+dp(5),safe.right+dp(8),safe.bottom+dp(5));insets
+            }
+        }
+        dialog.setOnDismissListener { if(cropDialog===dialog)cropDialog=null }
+        dialog.show()
+        dialog.window?.setLayout(-1,-1)
+        ViewCompat.requestApplyInsets(panel)
+    }
+
     private fun toast(message: String) = Toast.makeText(this,message,Toast.LENGTH_SHORT).show()
 
     private fun setBusy(value: Boolean, message: String) {
@@ -330,17 +403,19 @@ class MainActivity : ComponentActivity() {
 
     private fun openImage(uri: Uri, tempFile: File? = null) {
         if (busy) { tempFile?.delete(); return }
+        val token=++generation
         setBusy(true,"Fotoğraf yükleniyor…")
         worker.execute {
             val result = runCatching { ScanImage.load(contentResolver,uri) }
             tempFile?.delete()
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
+                if (!active(token)) return@runOnUiThread
                 result.onSuccess {
                     image = it
                     crop.setImage(it)
                     previewCard.visibility = View.VISIBLE
                     setBusy(false,"Tablo köşelerini ayarlayın, ardından Tabloyu Tara düğmesine dokunun.")
+                    showCropEditor()
                 }.onFailure { setBusy(false, "Görsel açılamadı. Başka bir fotoğraf deneyin.") }
             }
         }
@@ -356,65 +431,89 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun scan(append: Boolean) {
-        val source = image ?: return
-        val corners = crop.corners()
-        val cropped = crop.hasCrop()
+        val source=image ?: return
+        val corners=crop.corners()
+        val cropped=crop.hasCrop()
+        val token=++generation
         setBusy(true,"Görüntü iyileştiriliyor…")
         worker.execute {
-            val processed = runCatching { ScanImage.enhance(if (cropped) ScanImage.rectify(source,corners) else source) }
+            val processed=runCatching {
+                val raw=ScanImage.prepareForOcr(if(cropped) ScanImage.rectify(source,corners) else source)
+                raw to ScanImage.enhance(raw)
+            }
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                processed.onSuccess { recognize(it,append,true) }
+                if(!active(token))return@runOnUiThread
+                processed.onSuccess { (raw,enhanced)->recognizePair(raw,enhanced,append,true,token) }
                     .onFailure { setBusy(false,it.message ?: "Görüntü işlenemedi.") }
             }
         }
     }
 
-    private fun recognize(bitmap: Bitmap, append: Boolean, deskew: Boolean) {
-        if (isDestroyed) return
-        status.text = "Metin ve hücreler algılanıyor…"
-        try {
-            recognizer.process(InputImage.fromBitmap(bitmap,0))
-                .addOnSuccessListener { result ->
-                    if (isDestroyed) return@addOnSuccessListener
-                    val angles = result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
-                        val p = line.cornerPoints ?: return@mapNotNull null
-                        if (p.size < 2) null else Math.toDegrees(atan2((p[1].y-p[0].y).toDouble(),(p[1].x-p[0].x).toDouble()))
-                    }.filter { abs(it) <= 15.0 }.sorted()
-                    val angle = angles.getOrNull(angles.size/2) ?: 0.0
-                    if (deskew && angles.size >= 3 && abs(angle) in 1.0..15.0) {
-                        worker.execute {
-                            val corrected = runCatching { ScanImage.rotate(bitmap,-angle.toFloat()) }
-                            runOnUiThread {
-                                if (isDestroyed) return@runOnUiThread
-                                corrected.onSuccess { recognize(it,append,false) }.onFailure { detectTable(bitmap,result,append) }
-                            }
-                        }
-                    } else detectTable(bitmap,result,append)
+    /** Run on both the original and a gently enhanced version; retain the richer result. */
+    private fun recognizePair(raw:Bitmap,enhanced:Bitmap,append:Boolean,deskew:Boolean,token:Long) {
+        if(!active(token))return
+        status.text="Metin ve hücreler algılanıyor…"
+        fun score(text:Text):Int=text.text.count { it.isLetterOrDigit() } + text.textBlocks.sumOf { block -> block.lines.sumOf { it.elements.size } }*2
+        fun finishPair(original:Text?,improved:Text?) {
+            if(!active(token))return
+            val result=when {
+                original==null -> improved
+                improved==null -> original
+                score(improved)>score(original)*1.08 -> improved
+                else -> original
+            }
+            if(result==null || result.text.isBlank()) {
+                setBusy(false,"Okunabilir metin bulunamadı. Fotoğrafı daha net çekip tekrar deneyin.");return
+            }
+            val angles=result.textBlocks.flatMap { it.lines }.mapNotNull { line ->
+                val p=line.cornerPoints ?: return@mapNotNull null
+                if(p.size<2)null else Math.toDegrees(atan2((p[1].y-p[0].y).toDouble(),(p[1].x-p[0].x).toDouble()))
+            }.filter { abs(it)<=15.0 }.sorted()
+            val angle=angles.getOrNull(angles.size/2) ?: 0.0
+            if(deskew && angles.size>=3 && abs(angle) in 1.0..15.0) {
+                worker.execute {
+                    val corrected=runCatching {
+                        val straight=ScanImage.prepareForOcr(ScanImage.rotate(raw,-angle.toFloat()))
+                        straight to ScanImage.enhance(straight)
+                    }
+                    runOnUiThread {
+                        if(!active(token))return@runOnUiThread
+                        corrected.onSuccess { (r,e)->recognizePair(r,e,append,false,token) }
+                            .onFailure { detectTable(enhanced,result,append,token) }
+                    }
                 }
-                .addOnFailureListener {
-                    if (!isDestroyed) setBusy(false,"Metin tanıma başarısız. Daha net bir fotoğrafla tekrar deneyin.")
-                }
-        } catch (_: Exception) {
-            setBusy(false,"Metin tanıma başlatılamadı.")
+            } else detectTable(enhanced,result,append,token)
         }
+        fun runEnhanced(original:Text?) {
+            if(!active(token))return
+            recognizer.process(InputImage.fromBitmap(enhanced,0))
+                .addOnSuccessListener { finishPair(original,it) }
+                .addOnFailureListener { finishPair(original,null) }
+        }
+        try {
+            recognizer.process(InputImage.fromBitmap(raw,0))
+                .addOnSuccessListener { runEnhanced(it) }
+                .addOnFailureListener { runEnhanced(null) }
+        } catch(_:Exception) { if(active(token))setBusy(false,"Metin tanıma başlatılamadı.") }
     }
-
-    private fun detectTable(bitmap: Bitmap, result: Text, append: Boolean) {
-        val words = result.textBlocks.flatMap { it.lines }.flatMap { it.elements }.mapNotNull {
-            val b = it.boundingBox ?: return@mapNotNull null
-            Word(it.text,b.left,b.top,b.right,b.bottom)
+    private fun detectTable(bitmap:Bitmap,result:Text,append:Boolean,token:Long) {
+        val words=result.textBlocks.flatMap { it.lines }.flatMap { line ->
+            val elements=line.elements.mapNotNull {
+                val b=it.boundingBox ?: return@mapNotNull null
+                Word(it.text,b.left,b.top,b.right,b.bottom)
+            }
+            if(elements.isNotEmpty())elements else line.boundingBox?.let { listOf(Word(line.text,it.left,it.top,it.right,it.bottom)) }.orEmpty()
         }
         worker.execute {
-            val scanned = runCatching {
-                val pixels = IntArray(bitmap.width*bitmap.height)
+            val scanned=runCatching {
+                val pixels=IntArray(bitmap.width*bitmap.height)
                 bitmap.getPixels(pixels,0,bitmap.width,0,0,bitmap.width,bitmap.height)
-                val ys = TableEngine.detectLines(bitmap.width,bitmap.height,pixels,true)
-                val xs = TableEngine.detectLines(bitmap.width,bitmap.height,pixels,false)
-                TableEngine.build(words,xs,ys)
+                val ys=TableEngine.detectLines(bitmap.width,bitmap.height,pixels,true)
+                val xs=TableEngine.detectLines(bitmap.width,bitmap.height,pixels,false)
+                TableEngine.build(words,xs,ys,bitmap.width,bitmap.height)
             }
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
+                if(!active(token))return@runOnUiThread
                 scanned.onSuccess { applyScan(it,append) }
                     .onFailure { setBusy(false,"Tablo algılanamadı. Daha net bir fotoğraf deneyin.") }
             }
@@ -471,9 +570,7 @@ class MainActivity : ComponentActivity() {
         header.addView(cell("#",pale,50,true))
         for (c in 0 until cols) {
             header.addView(cell(ExcelExport.column(c), if (selectedCol == c) Color.rgb(186,230,253) else pale,widths[c],true).apply {
-                setOnClickListener {
-                    if (!busy) { selectedCol = c; selectedRow = -1; renderTable() }
-                }
+                TapFeedback.bind(this) { if(!busy) { selectedCol=c;selectedRow=-1;renderTable() } }
                 contentDescription = "${ExcelExport.column(c)} sütununu seç"
             })
         }
@@ -482,13 +579,13 @@ class MainActivity : ComponentActivity() {
         for (r in page*pageSize until end) {
             val line = row()
             line.addView(cell((r+1).toString(),if (selectedRow == r) Color.rgb(186,230,253) else pale,50,true).apply {
-                setOnClickListener { if (!busy) { selectedRow = r; selectedCol = -1; renderTable() } }
+                TapFeedback.bind(this) { if (!busy) { selectedRow = r; selectedCol = -1; renderTable() } }
                 contentDescription = "${r+1}. satırı seç"
             })
             for (c in 0 until cols) {
                 val selected = selectedRow == r && selectedCol == c
                 line.addView(cell(data[r][c],if (selected) Color.rgb(186,230,253) else if (r == 0) Color.rgb(240,249,255) else white,widths[c],r==0).apply {
-                    setOnClickListener { if (!busy) editCell(r,c) }
+                    TapFeedback.bind(this) { if (!busy) editCell(r,c) }
                     contentDescription = "${ExcelExport.column(c)}${r+1}: ${data[r][c]}"
                 })
             }
@@ -598,6 +695,7 @@ class MainActivity : ComponentActivity() {
     private fun export(uri: Uri) {
         if (data.isEmpty() || busy) return
         val snapshot = data.map { it.toList() }
+        val token=++generation
         setBusy(true,"Dosya hazırlanıyor…")
         worker.execute {
             val result = runCatching {
@@ -605,13 +703,14 @@ class MainActivity : ComponentActivity() {
                 out.use { ExcelExport.xlsx(it,snapshot) }
             }
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
+                if (!active(token)) return@runOnUiThread
                 setBusy(false,if (result.isSuccess) "Excel dosyası kaydedildi." else "Dosya kaydedilemedi.")
                 if (result.isSuccess) toast("Dosya kaydedildi.")
             }
         }
     }
     override fun onDestroy() {
+        cropDialog?.dismiss();cropDialog=null
         super.onDestroy()
         worker.shutdownNow()
         // Close the bundled ML Kit client's resources.

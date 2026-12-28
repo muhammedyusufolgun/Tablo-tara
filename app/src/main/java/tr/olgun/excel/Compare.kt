@@ -38,7 +38,22 @@ data class Diff(val sheet: String, val oldPos: Pos?, val newPos: Pos?, val befor
     val kind = when { before == null -> Kind.ADDED; after == null -> Kind.REMOVED; else -> Kind.CHANGED }
     val address get() = if (oldPos != null && newPos != null && oldPos != newPos) "$oldPos → $newPos" else (newPos ?: oldPos).toString()
 }
+data class ComparisonResult(val diffs: List<Diff>, val matched: Int)
 object Compare {
+    /** Compare all nonblank cells by address, including sheets present on only one side. */
+    fun runAll(old: Book, new: Book): ComparisonResult {
+        fun clean(book: Book): Book = book.mapValues { (_,cells) ->
+            cells.filterValues { it.raw.isNotEmpty() || it.formula != null }
+        }
+        val a=clean(old)
+        val b0=clean(new)
+        // A lone sheet on each side is naturally the counterpart even if renamed.
+        val b=if(a.size==1 && b0.size==1 && a.keys.first()!=b0.keys.first()) mapOf(a.keys.first() to b0.values.first()) else b0
+        val diffs=run(a,b,null)
+        val same=a.values.sumOf { it.size }-diffs.count { it.before!=null }
+        return ComparisonResult(diffs,same)
+    }
+
     fun run(old: Book, new: Book, keyColumn: Int? = null): List<Diff> {
         val result = ArrayList<Diff>()
         for (name in (old.keys + new.keys).sorted()) {

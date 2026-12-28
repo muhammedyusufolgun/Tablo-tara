@@ -23,7 +23,7 @@ object TableEngine {
         val length = if (horizontal) w else h
         val count = if (horizontal) h else w
         val minRun = max(18, (length * .22).roundToInt())
-        val maxGap = max(2, length / 450)
+        val maxGap = max(2, length / 340)
         val candidates = ArrayList<Int>()
         for (a in 0 until count) {
             var longest = 0
@@ -34,7 +34,7 @@ object TableEngine {
             for (b in 0 until length) {
                 val p = if (horizontal) pixels[a * w + b] else pixels[b * w + a]
                 val lum = (77 * ((p shr 16) and 255) + 150 * ((p shr 8) and 255) + 29 * (p and 255)) shr 8
-                if (lum < 115) {
+                if (lum < 155) {
                     if (start < 0 || b - last > maxGap + 1) {
                         start = b
                         dark = 0
@@ -48,7 +48,7 @@ object TableEngine {
                     }
                 }
             }
-            if (longest >= minRun && bestDark >= longest * .79) candidates.add(a)
+            if (longest >= minRun && bestDark >= longest * .75) candidates.add(a)
         }
         val lines = mutableListOf<Int>()
         var i = 0
@@ -69,13 +69,24 @@ object TableEngine {
         return if (s.isEmpty()) 12.0 else s[s.size / 2].toDouble()
     }
 
-    fun build(words: List<Word>, vertical: List<Int>, horizontal: List<Int>): TableResult {
+    fun build(words: List<Word>, vertical: List<Int>, horizontal: List<Int>, imageWidth: Int? = null, imageHeight: Int? = null): TableResult {
         val clean = words.filter { it.text.isNotBlank() }
-        val xs = vertical.distinct().sorted()
-        val ys = horizontal.distinct().sorted()
+        if(clean.isEmpty())return TableResult(emptyList(),false)
+        // Tight perspective crops often cut off the external table border. Recover only
+        // missing outer boundaries where recognized text actually lies beyond a grid line.
+        fun edges(lines:List<Int>,extent:Int?,coordinates:List<Double>):List<Int> {
+            val sorted=lines.distinct().sorted().toMutableList()
+            if(extent!=null && sorted.isNotEmpty()) {
+                if(coordinates.min()<sorted.first() && sorted.first()>0) sorted.add(0,0)
+                if(coordinates.max()>=sorted.last() && sorted.last()<extent) sorted.add(extent)
+            }
+            return sorted
+        }
+        val xs = edges(vertical,imageWidth,clean.map { it.x })
+        val ys = edges(horizontal,imageHeight,clean.map { it.y })
         if (xs.size in 2..MAX_COLS + 1 && ys.size in 2..MAX_ROWS + 1) {
-            val inside = clean.count { it.x >= xs.first() && it.x <= xs.last() && it.y >= ys.first() && it.y <= ys.last() }
-            if (clean.isEmpty() || inside.toDouble() / clean.size >= .75) {
+            val inside = clean.count { it.x >= xs.first() && it.x < xs.last() && it.y >= ys.first() && it.y < ys.last() }
+            if (inside == clean.size) {
                 val rows = MutableList(ys.size - 1) { MutableList(xs.size - 1) { mutableListOf<Word>() } }
                 for (word in clean) {
                     val r = interval(ys, word.y)

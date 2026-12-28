@@ -37,4 +37,10 @@ class TableEngineTest {
         assertEquals(listOf(10,80,150),TableEngine.detectLines(w,h,pixels,false))
         assertTrue(TableEngine.build(emptyList(),emptyList(),emptyList()).cells.isEmpty())
     }
+    @Test fun tightlyCroppedBordersRetainEveryWord() {
+        val words=listOf(Word("A",8,5,18,15),Word("B",108,5,118,15),Word("C",8,55,18,65),Word("D",108,55,118,65))
+        val result=TableEngine.build(words,listOf(100),listOf(40),200,100)
+        assertTrue(result.ruled)
+        assertEquals(listOf(listOf("A","B"),listOf("C","D")),result.cells)
+    }
 }
