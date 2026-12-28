@@ -40,6 +40,9 @@ data class Diff(val sheet: String, val oldPos: Pos?, val newPos: Pos?, val befor
     val kind = when { before == null -> Kind.ADDED; after == null -> Kind.REMOVED; else -> Kind.CHANGED }
     val address get() = if (oldPos != null && newPos != null && oldPos != newPos) "$oldPos → $newPos" else (newPos ?: oldPos).toString()
 }
+/** Shared screen/report filter. Null means every difference, in original order. */
+internal fun List<Diff>.filteredBy(kind: Kind?): List<Diff> = if (kind == null) this else filter { it.kind == kind }
+
 data class DifferenceCount(val cells: Int, val rows: Int)
 
 data class ComparisonResult(val diffs: List<Diff>, val matched: Int) {

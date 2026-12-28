@@ -126,7 +126,7 @@ class CompareActivity : ComponentActivity() {
         root.addFull(title,52)
         val tabs=row()
         scanTab=button("Tablo Tara",TapFeedback.SCAN,ink) { finish() }
-        val current=button("Excel Karşılaştır",TapFeedback.COMPARE,ink) { }
+        val current=button("Excel Karşılaştır",TapFeedback.ACTIVE_BLUE,Color.WHITE) { }.apply { isSelected=true }
         tabs.addEqual(scanTab,44); tabs.addEqual(current,44,7)
         root.addFull(tabs,top=7)
         val pickers=row()
@@ -144,8 +144,11 @@ class CompareActivity : ComponentActivity() {
                 gravity=Gravity.CENTER
                 TapFeedback.style(this,palette[i],8,null,tones[i])
                 TapFeedback.bind(this) {
-                    selectedKind=if(selectedKind==kind)null else kind
-                    renderResults()
+                    if(!busy && completed) {
+                        selectedKind=if(selectedKind==kind)null else kind
+                        renderResults()
+                        list.setSelection(0)
+                    }
                 }
                 counters.addEqual(this,64,if(i==0)0 else 6)
             }
@@ -217,7 +220,7 @@ class CompareActivity : ComponentActivity() {
         if(busy)return
         generation++
         val token=generation
-        all=emptyList(); matched=0; totals=emptyMap(); completed=false; selectedKind=null; setBusy(true); renderResults()
+        all=emptyList(); matched=0; totals=emptyMap(); completed=false; selectedKind=null; pendingExport=emptyList(); setBusy(true); renderResults()
         status.text="Excel tabloları karşılaştırılıyor…"
         worker.execute {
             try {
@@ -246,7 +249,7 @@ class CompareActivity : ComponentActivity() {
         listOf(compare,excel,pdf,first,second).forEach { it.alpha=if(it.isEnabled)1f else .45f }
     }
     private fun renderResults() {
-        visible=if(selectedKind==null)all else all.filter { it.kind==selectedKind }
+        visible=all.filteredBy(selectedKind)
         counts.forEachIndexed { i,v ->
             val kind=Kind.values()[i]
             val count=totals[kind] ?: DifferenceCount(0,0)
@@ -263,7 +266,8 @@ class CompareActivity : ComponentActivity() {
     }
     private fun startExport(xlsx:Boolean) {
         if(!completed || busy)return
-        pendingExport=all.toList()
+        // Snapshot exactly what the user can see, including an empty filtered list.
+        pendingExport=visible.toList()
         runCatching {
             if(xlsx)saveExcel.launch("Excel-Karsilastirma.xlsx") else savePdf.launch("Excel-Karsilastirma.pdf")
         }.onFailure { toast("Dosya konumu açılamadı.") }
@@ -271,6 +275,7 @@ class CompareActivity : ComponentActivity() {
     private fun saveReport(uri:Uri,xlsx:Boolean) {
         if(!completed || busy)return
         val snapshot=pendingExport
+        pendingExport=emptyList()
         val token=generation
         setBusy(true)
         worker.execute {

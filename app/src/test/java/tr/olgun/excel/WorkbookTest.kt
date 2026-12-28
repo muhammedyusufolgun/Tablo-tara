@@ -71,4 +71,27 @@ class WorkbookTest {
             }
         } finally { old.delete(); next.delete(); report.delete() }
     }
+
+    @Test fun filteredReportContainsOnlyVisibleDifferences() {
+        val v=Value("text","değer")
+        val a=Diff("S",null,Pos(2,1),null,v)
+        val c=Diff("S",Pos(3,1),Pos(3,1),v,Value("text","yeni"))
+        val d=Diff("S",Pos(4,1),null,v,null)
+        val all=listOf(a,c,d,a.copy(newPos=Pos(5,1)))
+        val file=File.createTempFile("filtered-report", ".xlsx")
+        try {
+            for (kind in listOf<Kind?>(Kind.ADDED,Kind.CHANGED,Kind.REMOVED,null)) {
+                val visible=all.filteredBy(kind)
+                val snapshot=visible.toList()
+                assertEquals(if(kind==null) all else all.filter { it.kind==kind },snapshot)
+                file.outputStream().use { WorkbookIO.write(it,snapshot) }
+                val statuses=WorkbookIO.read(file).getValue("Farklar")
+                    .filterKeys { it.col==3 && it.row>1 }.toSortedMap().values.map { it.raw }
+                assertEquals(snapshot.map { it.kind.title },statuses)
+            }
+            val empty=all.filter { it.kind!=Kind.REMOVED }.filteredBy(Kind.REMOVED)
+            file.outputStream().use { WorkbookIO.write(it,empty) }
+            assertTrue(WorkbookIO.read(file).getValue("Farklar").keys.none { it.row>1 })
+        } finally { file.delete() }
+    }
 }

@@ -15,6 +15,7 @@ import java.io.File
 
 object TapFeedback {
     val BUTTON_BLUE = 0xFFBAE6FD.toInt()
+    val ACTIVE_BLUE = 0xFF1E40AF.toInt()
     val SCAN = BUTTON_BLUE
     val COMPARE = BUTTON_BLUE
     val RED = 0xFFDC2626.toInt()
@@ -33,7 +34,7 @@ object TapFeedback {
             addState(intArrayOf(),shape(color))
         }
         if(view is TextView && textColor != null) {
-            view.setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),intArrayOf(INK,textColor)))
+            view.setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),intArrayOf(if (textColor == Color.BLACK) Color.BLACK else INK,textColor)))
         }
     }
     @Suppress("DEPRECATION")

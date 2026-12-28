@@ -177,7 +177,8 @@ class MainActivity : ComponentActivity() {
             if (bold) setTypeface(null, Typeface.BOLD)
         }
 
-    private fun button(value: String, color: Int = blue, textColor: Int = white, action: () -> Unit): Button =
+    private fun button(value: String, color: Int = blue, textColor: Int = white,
+                       stroke: Int? = if (color == white) border else null, action: () -> Unit): Button =
         Button(this).apply {
             text = value
             textSize = 13f
@@ -189,7 +190,7 @@ class MainActivity : ComponentActivity() {
             minimumWidth = 0
             minWidth = 0
             setPadding(dp(9), dp(6), dp(9), dp(6))
-            TapFeedback.style(this,color,10,if(color==white)border else null,textColor)
+            TapFeedback.style(this,color,10,stroke,textColor)
             stateListAnimator = null
             TapFeedback.bind(this,action)
         }
@@ -221,7 +222,7 @@ class MainActivity : ComponentActivity() {
             TapFeedback.bind(this) { resetAll() }
         }
         add(root, title, height = dp(52))
-        val scanTab = button("Tablo Tara",TapFeedback.SCAN,dark) { }
+        val scanTab = button("Tablo Tara",TapFeedback.ACTIVE_BLUE,white) { }.apply { isSelected = true }
         val compareTab = button("Excel Karşılaştır",TapFeedback.COMPARE,dark) {
             if (busy) toast("Önce tarama işleminin bitmesini bekleyin.")
             else startActivity(Intent(this, CompareActivity::class.java))
@@ -235,8 +236,8 @@ class MainActivity : ComponentActivity() {
         val source = card()
         add(source, label("Fotoğraftan Excel'e",19f,dark,true))
         add(source, label("Bir tablo fotoğrafı çekin veya galeriden seçin.",13f,muted), 5)
-        cameraButton = button("Fotoğraf Çek") { launchCamera() }
-        galleryButton = button("Galeriden Seç") {
+        cameraButton = button("Fotoğraf Çek",white,Color.BLACK,stroke=Color.BLACK) { launchCamera() }
+        galleryButton = button("Galeriden Seç",white,Color.BLACK,stroke=Color.BLACK) {
             runCatching { selectImage.launch(arrayOf("image/*")) }.onFailure { toast("Galeri açılamadı.") }
         }
         split(source, cameraButton, galleryButton, top = 12)
